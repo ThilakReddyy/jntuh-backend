@@ -188,10 +188,14 @@ async def save_to_database(results):
     return inserted_count
 
 
-async def get_details(roll_number: str):
-    student = await prismaConnection.prisma.student.find_unique(
+async def get_student_by_roll_number(roll_number: str):
+    return await prismaConnection.prisma.student.find_unique(
         where={"rollNumber": roll_number}
     )
+
+
+async def get_details(roll_number: str):
+    student = await get_student_by_roll_number(roll_number)
     if student:
         marks = await prismaConnection.prisma.mark.find_many(
             where={"studentId": student.id},

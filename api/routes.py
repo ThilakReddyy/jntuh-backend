@@ -15,6 +15,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse, RedirectResponse, FileResponse
 
+from config.apiHeaderGuard import VERIFY_ROLL_NUMBER_PATH
 from config.rateLimiter import limiter
 from config.settings import IS_PRODUCTION
 from chatbot.errors import (
@@ -47,6 +48,7 @@ from service.notificationService import (
     refreshNotification,
 )
 from service.jobsService import fetch_jobs
+from service.verifyRollNumberService import verify_roll_number
 from service.subscriptionService import (
     delete_result_subscriptions,
     register_apns_device,
@@ -80,6 +82,22 @@ def create_routes(app: FastAPI):
     async def mcp_connect():
         """Serve the MCP connector setup guide."""
         return FileResponse(MCP_SETUP_PAGE, media_type="text/html")
+
+    @router.get(
+        VERIFY_ROLL_NUMBER_PATH,
+        openapi_extra={"security": []},
+        operation_id="verify_roll_number",
+        summary="Verify a student roll number",
+        description="Return stored student details without requesting a result refresh.",
+        responses={404: {"description": "Student not found"}},
+        tags=["Results"],
+    )
+    async def verify_roll_number_endpoint(
+        rollNumber: str = Query(
+            ..., min_length=10, max_length=10, pattern=r"^[A-Za-z0-9]{10}$"
+        ),
+    ):
+        return await verify_roll_number(rollNumber.upper())
 
     @router.get(
         "/api/getAllResult",
