@@ -470,8 +470,8 @@ def create_routes(app: FastAPI):
 
     @router.get(
         "/api/calendars",
-        operation_id="get_calendars",
-        summary="Fetch academic calendars",
+        operation_id="get_calendar",
+        summary="Fetch all academic calendar titles and PDF links",
         description=(
             "Returns JNTUH academic calendars as a nested tree keyed by "
             "academic year → degree → study year → { calendar title: PDF link }. "
@@ -485,7 +485,7 @@ def create_routes(app: FastAPI):
     @router.get(
         "/api/syllabus",
         operation_id="get_syllabus",
-        summary="Fetch syllabus",
+        summary="Fetch all syllabus titles and links",
         description=(
             "Returns the JNTUH syllabus as a nested tree keyed by degree → "
             "regulation → category → [ { title, link } ]. Degrees without a "

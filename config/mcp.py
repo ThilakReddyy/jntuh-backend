@@ -10,4 +10,6 @@ MCP_INCLUDE_OPERATIONS = (
     "get_class_results",
     "get_notifications",
     "get_latest_notifications",
+    "get_syllabus",
+    "get_calendar",
 )
