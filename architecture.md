@@ -192,7 +192,7 @@ The public `/api/getCMM` route is separate: it renders a clearly watermarked sam
 
 - Academic calendars and syllabus are seeded into PostgreSQL and returned as nested trees with one-day Redis caches.
 - The jobs scheduler scrapes configured public job/ATS sources, normalizes and upserts fresher jobs and locations, and marks records unseen for 45 days inactive. `/api/jobs` reads active fresher records directly from PostgreSQL.
-- `/api/chatbot` runs a bounded tool loop against an OpenAI-compatible provider. Its available tools are the same read-only result/notification operations exposed through MCP; it cannot call hidden admin or mutation routes.
+- `/api/chatbot` runs a bounded tool loop against an OpenAI-compatible provider. Its available tools are the same read-only results, notification, syllabus, and calendar operations exposed through MCP; it cannot call hidden admin or mutation routes.
 
 ## Security boundaries
 

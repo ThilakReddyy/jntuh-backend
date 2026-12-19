@@ -130,6 +130,7 @@ Provider failures should not roll back already-persisted results or notification
 - `/mcp`, `/metrics`, docs, `/`, `/connect`, and preflight requests are exempt. `/api/health` is not exempt.
 - Default rate limit is 30/minute by originating IP with Redis storage and an in-memory fail-open fallback. `/mcp` is exempt; sensitive routes define tighter limits.
 - MCP exposes only the GET operations in `config/mcp.py`. Keep mutation/admin operations out of the allowlist.
+- `get_syllabus` and `get_calendar` return the full catalogs from `/api/syllabus` and `/api/calendars` without arguments.
 - The chatbot may call only that same read-only MCP tool set.
 - `ENVIRONMENT=production` disables public Swagger, ReDoc, and OpenAPI routes but not internal schema generation for MCP.
 

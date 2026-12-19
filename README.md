@@ -192,6 +192,8 @@ Available tools:
 | `get_class_results` | Retrieve results for an entire class section. |
 | `get_notifications` | Retrieve result notifications using filters. |
 | `get_latest_notifications` | Retrieve the latest result notifications. |
+| `get_syllabus` | List all syllabus titles and links grouped by degree, regulation (when present), and category. |
+| `get_calendar` | List all calendar titles and PDF links grouped by academic year, degree, and study year. |
 
 Only these query operations are exposed; destructive and administrative endpoints are not available through MCP.
 

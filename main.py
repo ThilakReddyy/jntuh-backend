@@ -192,9 +192,9 @@ mcp = FastApiMCP(
         "MCP tools for querying JNTUH student academic data: full attempt history "
         "(getAllResult) vs the consolidated best-attempt mark sheet "
         "(getAcademicResult), backlogs, credits-vs-required-credits, two-student "
-        "result contrast, class-wide results, grace-marks eligibility, and "
-        "result notifications. Read-only — destructive endpoints are intentionally "
-        "not exposed."
+        "result contrast, class-wide results, grace-marks eligibility, "
+        "syllabus links, academic calendars, and result notifications. "
+        "All tools are read-only."
     ),
     include_operations=list(MCP_INCLUDE_OPERATIONS),
 )
