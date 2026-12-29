@@ -11,7 +11,7 @@ from database.models import studentBacklogs, studentResultsModel
 from messaging import consumer
 from service import getResultsService
 from utils import caching
-from utils.helpers import getGradeValue, ismtech
+from utils.helpers import isBacklog
 
 
 def mark(semester, code, grade, credits):
@@ -26,7 +26,7 @@ def mark(semester, code, grade, credits):
     )
 
 
-MTECH_MARKS: Any = [
+MARKS_WITH_P: Any = [
     mark("1-1", "AUDIT1", "P", 0),
     mark("1-1", "CORE1", "A", 3),
     mark("1-2", "AUDIT2", "P", 0),
@@ -34,39 +34,38 @@ MTECH_MARKS: Any = [
 ]
 
 
-# M.Tech grade P
+# Grade P: a passed non-credit course
 
 
-def test_p_is_worth_5_points_only_for_mtech():
-    assert getGradeValue("P", False, mtech=True) == 5
-    assert getGradeValue("P", False) == 0
-    assert getGradeValue("F", False, mtech=True) == 0
-    assert ismtech("24QT1D0704")
-    assert not ismtech("18E51A0479")
+def test_p_is_a_pass_not_a_backlog():
+    assert not isBacklog("P", 0)
+    assert isBacklog("F", 0)
+    assert isBacklog("Ab", 0)
+    assert not isBacklog("A", 8)
 
 
-def test_passed_audit_courses_are_not_mtech_backlogs():
-    results = studentResultsModel(MTECH_MARKS, False, mtech=True)
+def test_passed_non_credit_courses_are_not_backlogs():
+    for bpharmacy in (False, True):
+        results = studentResultsModel(MARKS_WITH_P, bpharmacy)
+        assert results["backlogs"] == 0
+        assert [s["backlogs"] for s in results["semesters"]] == [0, 0]
+    assert studentBacklogs(MARKS_WITH_P, False)["totalBacklogs"] == 0
 
-    assert results["backlogs"] == 0
-    assert [s["backlogs"] for s in results["semesters"]] == [0, 0]
-    assert results["CGPA"] == "9.00"  # (8*3 + 10*3) / 6; 0-credit P adds nothing
-    assert studentBacklogs(MTECH_MARKS, False, mtech=True)["totalBacklogs"] == 0
+
+def test_p_adds_nothing_to_the_cgpa():
+    results = studentResultsModel(MARKS_WITH_P, False)
+
+    assert results["CGPA"] == "9.00"  # (8*3 + 10*3) / 6; the 0-credit P courses add nothing
+    assert results["credits"] == 6
 
 
-def test_a_failed_mtech_subject_is_still_a_backlog():
-    marks: Any = [*MTECH_MARKS, mark("1-2", "CORE3", "F", 3)]
-    backlogs = studentBacklogs(marks, False, mtech=True)
+def test_a_failed_subject_is_still_a_backlog_and_p_is_never_listed():
+    marks: Any = [*MARKS_WITH_P, mark("1-2", "CORE3", "F", 3)]
+    backlogs = studentBacklogs(marks, False)
 
     assert backlogs["totalBacklogs"] == 1
     assert [s["subjectCode"] for s in backlogs["semesters"][0]["subjects"]] == ["CORE3"]
-
-
-def test_other_degrees_keep_their_grading():
-    results = studentResultsModel(MTECH_MARKS, False)
-
-    assert results["backlogs"] == 2
-    assert results["CGPA"] == 0.0
+    assert studentResultsModel(marks, False)["CGPA"] == 0.0
 
 
 # Result Not found

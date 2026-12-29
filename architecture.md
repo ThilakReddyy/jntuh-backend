@@ -164,7 +164,7 @@ The first four student keys expire after 1,200 seconds and are deleted together 
 - `subject`: one row per unique subject code.
 - `mark`: one row per student, semester, exam, subject, RCRV flag, and grace-marks flag.
 
-The API response models in `database/models.py` transform these raw attempts. Consolidated GPA calculations use the standard grade table, the B.Pharm R22 table selected by `utils.helpers.isbpharmacyr22()`, or the M.Tech table (grade P worth 5 points) selected by `utils.helpers.ismtech()`.
+The API response models in `database/models.py` transform these raw attempts. Consolidated GPA calculations use the standard grade table or the B.Pharm R22 table selected by `utils.helpers.isbpharmacyr22()`. Grade P marks a passed 0-credit course: it is not a backlog and adds nothing to the GPA.
 
 ### Backpressure and class refresh
 

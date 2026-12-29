@@ -44,6 +44,16 @@ def getGradeValue(grade, bpharmacyr22):
     return gradestogpa.get(grade, 0)
 
 
+# P marks a passed non-credit, audit, or mandatory course (0 credits, like S/U).
+PASS_WITHOUT_CREDITS = "P"
+
+
+def isBacklog(grade, grade_value):
+    """A subject is a backlog when it earned no grade points, unless it is a
+    passed non-credit course (grade P)."""
+    return grade_value == 0 and str(grade).strip().upper() != PASS_WITHOUT_CREDITS
+
+
 def isbpharmacyr22(roll_number):
     grad_year = int(roll_number[:2])
     return roll_number[5] == "R" and (

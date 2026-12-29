@@ -4,7 +4,7 @@ from pydantic import BaseModel, field_validator, model_validator
 
 from config.branchDetails import get_branch_name
 from config.settings import SEMESTERS
-from utils.helpers import getGradeValue, isGreat
+from utils.helpers import getGradeValue, isBacklog, isGreat
 
 
 class StudentDetails(TypedDict):
@@ -192,7 +192,7 @@ def processResults(results: List[mark], bpharmacyR22):
             subject_credits = subject["credits"]
             semester_grades += grade_value * subject_credits
             semester_credits += subject_credits
-            backlogs += int(grade_value == 0)
+            backlogs += int(isBacklog(subject["grades"], grade_value))
 
         final_result[semester] = {
             "semester": semester,
@@ -283,7 +283,7 @@ def studentBacklogs(results: List[mark], bpharmacyR22):
             backlogSubjects = []
             for subject in sem["subjects"]:
                 grade_value = getGradeValue(subject["grades"], bpharmacyR22)
-                if grade_value == 0:
+                if isBacklog(subject["grades"], grade_value):
                     backlogSubjects.append(subject)
             sem["subjects"] = backlogSubjects
             backlogs_data.append(sem)

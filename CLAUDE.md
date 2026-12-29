@@ -101,7 +101,8 @@ Result Not found: when the worker's scrape finds no data for a roll number (JNTU
 - `ResultScraper` selects payloads from the roll-number pattern and concurrently requests relevant exam codes.
 - `mark` uniqueness includes student, semester, exam, subject, RCRV, and grace flags. Preserve regular, supplementary, RCRV, and grace attempts as distinct records.
 - Consolidated views choose the best attempt in `database/models.py`.
-- GPA calculation must use `utils.helpers.isbpharmacyr22()` everywhere the B.Pharm R22 table matters, and `utils.helpers.ismtech()` everywhere the M.Tech table matters. M.Tech grade P (audit courses) is worth 5 points, so a passed P is never a backlog.
+- GPA calculation must use `utils.helpers.isbpharmacyr22()` everywhere the B.Pharm R22 table matters.
+- Grade P marks a passed non-credit, audit, or mandatory course (0 credits, like S/U). It is never a backlog and adds nothing to the SGPA or CGPA. Decide backlogs with `utils.helpers.isBacklog()`, not by checking for 0 grade points.
 - Use `utils.helpers.validateRollNo` for public roll-number inputs instead of reimplementing validation.
 
 ## Queue behavior
