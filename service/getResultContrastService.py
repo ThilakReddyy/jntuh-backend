@@ -10,7 +10,6 @@ from database.models import (
 )
 from database.operations import get_details
 from messaging.publisher import publish_message
-from utils.helpers import ismtech
 
 
 async def fetch_result_contrast(app: FastAPI, roll_number_1: str, roll_number_2: str):
@@ -49,11 +48,11 @@ async def fetch_result_contrast(app: FastAPI, roll_number_1: str, roll_number_2:
         student2, marks2 = response2
         result1 = {
             "details": studentDetailsModel(student1),
-            "results": studentResultsModel(marks1, mtech=ismtech(roll_number_1)),
+            "results": studentResultsModel(marks1),
         }
         result2 = {
             "details": studentDetailsModel(student2),
-            "results": studentResultsModel(marks2, mtech=ismtech(roll_number_2)),
+            "results": studentResultsModel(marks2),
         }
         finalResult = studentResultContrast(result1, result2)
         if redisConnection.client:

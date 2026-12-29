@@ -21,9 +21,6 @@ gradestogpa = {
     "-": 0,
     "P": 0,
 }
-# M.Tech audit courses are graded P (pass). P is worth 5 grade points, as at
-# institutions using a P = 5 tier, so a passed P is never counted as a backlog.
-gradestogpamtech = {**gradestogpa, "P": 5}
 gradestogpabppharamcyr22 = {
     "O": 10,
     "A": 9,
@@ -41,17 +38,10 @@ def format_date(date: datetime) -> str:
     return date.strftime("%Y-%m-%d")
 
 
-def getGradeValue(grade, bpharmacyr22, mtech=False):
+def getGradeValue(grade, bpharmacyr22):
     if bpharmacyr22:
         return gradestogpabppharamcyr22.get(grade, 0)
-    if mtech:
-        return gradestogpamtech.get(grade, 0)
     return gradestogpa.get(grade, 0)
-
-
-def ismtech(roll_number):
-    """M.Tech roll numbers have D as the sixth character."""
-    return len(roll_number) == 10 and roll_number[5].upper() == "D"
 
 
 def isbpharmacyr22(roll_number):
@@ -61,10 +51,9 @@ def isbpharmacyr22(roll_number):
     )
 
 
-def isGreat(previousGrade, grade, mtech=False):
-    scale = gradestogpamtech if mtech else gradestogpa
-    previousGradeValue = scale.get(previousGrade, 0)  # Default to 0 if not found
-    gradeValue = scale.get(grade, 0)  # Default to 0 if not found
+def isGreat(previousGrade, grade):
+    previousGradeValue = gradestogpa.get(previousGrade, 0)  # Default to 1 if not found
+    gradeValue = gradestogpa.get(grade, 0)  # Default to 1 if not found
     return previousGradeValue <= gradeValue
 
 

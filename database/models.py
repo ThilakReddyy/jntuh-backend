@@ -170,7 +170,7 @@ def calculateGPA(grades: float, credits: float) -> str:
     return f"{round(grades / credits, 2):.2f}" if credits > 0 else "0.00"
 
 
-def processResults(results: List[mark], bpharmacyR22, mtech=False):
+def processResults(results: List[mark], bpharmacyR22):
     final_result = {}
     total_grades, total_credits, total_backlogs = 0.0, 0.0, 0
 
@@ -179,7 +179,7 @@ def processResults(results: List[mark], bpharmacyR22, mtech=False):
         subject_code = getattr(result.subject, "subjectCode", "")
 
         if subject_code not in semester_results or isGreat(
-            semester_results[subject_code]["grades"], result.grades, mtech
+            semester_results[subject_code]["grades"], result.grades
         ):
             semester_results[subject_code] = studentResultModel(result)
 
@@ -188,7 +188,7 @@ def processResults(results: List[mark], bpharmacyR22, mtech=False):
         subject_list = list(subjects.values())
 
         for subject in subject_list:
-            grade_value = getGradeValue(subject["grades"], bpharmacyR22, mtech)
+            grade_value = getGradeValue(subject["grades"], bpharmacyR22)
             subject_credits = subject["credits"]
             semester_grades += grade_value * subject_credits
             semester_credits += subject_credits
@@ -224,12 +224,12 @@ def processResults(results: List[mark], bpharmacyR22, mtech=False):
     }
 
 
-def studentResultsModel(results: List[mark], bpharmacyR22=False, mtech=False):
-    return processResults(results, bpharmacyR22, mtech)
+def studentResultsModel(results: List[mark], bpharmacyR22=False):
+    return processResults(results, bpharmacyR22)
 
 
-def studentCredits(results: List[mark], credits, bpharmacyR22, mtech=False):
-    processed_results = processResults(results, bpharmacyR22, mtech)
+def studentCredits(results: List[mark], credits, bpharmacyR22):
+    processed_results = processResults(results, bpharmacyR22)
     semester_results = processed_results["semesters"]
 
     # Extract semester-wise obtained credits
@@ -275,14 +275,14 @@ def studentCredits(results: List[mark], credits, bpharmacyR22, mtech=False):
     return ret
 
 
-def studentBacklogs(results: List[mark], bpharmacyR22, mtech=False):
-    processed_results = processResults(results, bpharmacyR22, mtech)["semesters"]
+def studentBacklogs(results: List[mark], bpharmacyR22):
+    processed_results = processResults(results, bpharmacyR22)["semesters"]
     backlogs_data = []
     for sem in processed_results:
         if sem["backlogs"] >= 1.0:
             backlogSubjects = []
             for subject in sem["subjects"]:
-                grade_value = getGradeValue(subject["grades"], bpharmacyR22, mtech)
+                grade_value = getGradeValue(subject["grades"], bpharmacyR22)
                 if grade_value == 0:
                     backlogSubjects.append(subject)
             sem["subjects"] = backlogSubjects

@@ -17,13 +17,7 @@ from reportlab.platypus import (
 )
 
 from service.cmm_pdf import PAGE_H, PAGE_W, fit
-from utils.helpers import (
-    gradestogpa,
-    gradestogpabppharamcyr22,
-    gradestogpamtech,
-    isbpharmacyr22,
-    ismtech,
-)
+from utils.helpers import gradestogpa, gradestogpabppharamcyr22, isbpharmacyr22
 
 
 INK = HexColor("#302D3A")
@@ -44,13 +38,7 @@ def _paragraph(value, style=CELL):
 def _grade_scale(details):
     roll = str(details.get("rollNumber", ""))
     pharmacy = len(roll) == 10 and roll[:2].isdigit() and isbpharmacyr22(roll)
-    scale = (
-        gradestogpabppharamcyr22
-        if pharmacy
-        else gradestogpamtech
-        if ismtech(roll)
-        else gradestogpa
-    )
+    scale = gradestogpabppharamcyr22 if pharmacy else gradestogpa
     return {grade.upper(): points for grade, points in scale.items() if points > 0}
 
 
