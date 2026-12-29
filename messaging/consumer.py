@@ -13,14 +13,18 @@ from config.settings import (
     RABBITMQ_URL,
     RABBITMQ_ROLL_NUMBERS,
 )
-from database.operations import get_exam_codes_from_database, save_to_database
+from database.operations import (
+    get_details,
+    get_exam_codes_from_database,
+    save_to_database,
+)
 from scrapers.resultNotificationScraper import refresh_notifications
 from scrapers.resultScraper import ResultScraper
 from scrapers.serverChecker import check_url
 from subscriptions.send_notification import send_push_notification_to_particular_user
 from subscriptions.mobile_notification import notify_student_result_updated
 from utils.logger import rabbitmq_logger, logger, scraping_logger
-from utils.caching import invalidate_all_cache
+from utils.caching import invalidate_all_cache, mark_result_not_found
 
 
 def get_class_prefixes(roll_number: str) -> tuple[str, str]:
@@ -129,6 +133,9 @@ async def process_message(message_body: str) -> bool:
 
         if results is None:
             logger.warning(f"Failed to get results: {message_body}")
+            if scraper.not_found and await get_details(message_body) is None:
+                mark_result_not_found(message_body)
+                logger.info(f"Result Not found: {message_body}")
             return False
 
         logger.info(f"Results was successfully extracted: {message_body}")

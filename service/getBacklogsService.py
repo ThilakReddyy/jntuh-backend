@@ -8,7 +8,7 @@ from database.models import (
 )
 from database.operations import get_details
 from messaging.publisher import publish_message
-from utils.helpers import isbpharmacyr22
+from utils.helpers import isbpharmacyr22, ismtech
 
 
 async def fetch_backlogs(app: FastAPI, roll_number: str):
@@ -39,7 +39,11 @@ async def fetch_backlogs(app: FastAPI, roll_number: str):
         details = studentDetailsModel(student)
         result = {
             "details": details,
-            "results": studentBacklogs(marks, isbpharmacyr22(details["rollNumber"])),
+            "results": studentBacklogs(
+                marks,
+                isbpharmacyr22(details["rollNumber"]),
+                ismtech(details["rollNumber"]),
+            ),
         }
 
         if redisConnection.client:

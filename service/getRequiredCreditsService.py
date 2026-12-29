@@ -6,7 +6,7 @@ from config.settings import EXPIRY_TIME
 from database.models import studentCredits, studentDetailsModel
 from database.operations import get_details
 from messaging.publisher import publish_message
-from utils.helpers import get_credit_regulation_details, isbpharmacyr22
+from utils.helpers import get_credit_regulation_details, isbpharmacyr22, ismtech
 
 
 async def fetch_required_credits(app: FastAPI, roll_number: str):
@@ -45,7 +45,10 @@ async def fetch_required_credits(app: FastAPI, roll_number: str):
         result = {
             "details": details,
             "results": studentCredits(
-                marks, credits, isbpharmacyr22(details["rollNumber"])
+                marks,
+                credits,
+                isbpharmacyr22(details["rollNumber"]),
+                ismtech(details["rollNumber"]),
             ),
         }
 

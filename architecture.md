@@ -164,7 +164,7 @@ The first four student keys expire after 1,200 seconds and are deleted together 
 - `subject`: one row per unique subject code.
 - `mark`: one row per student, semester, exam, subject, RCRV flag, and grace-marks flag.
 
-The API response models in `database/models.py` transform these raw attempts. Consolidated GPA calculations use the standard grade table or the B.Pharm R22 table selected by `utils.helpers.isbpharmacyr22()`.
+The API response models in `database/models.py` transform these raw attempts. Consolidated GPA calculations use the standard grade table, the B.Pharm R22 table selected by `utils.helpers.isbpharmacyr22()`, or the M.Tech table (grade P worth 5 points) selected by `utils.helpers.ismtech()`.
 
 ### Backpressure and class refresh
 
@@ -215,6 +215,7 @@ The committed Compose configuration defines PostgreSQL, Redis, RabbitMQ, Prometh
 
 - PostgreSQL is authoritative; Redis contains rebuildable views and coordination state.
 - HTTP requests do not wait for a cache-and-database miss to finish scraping; they receive `202 Accepted` and poll again after processing.
+- When a scrape finds no data and no student is stored, the worker marks `<rollNo>Results` as "Result Not found" for one hour; the academic-result endpoint then answers `404` instead of queueing again.
 - The API and worker must use the same queue names, Prisma schema, cache-key conventions, and B.Pharm R22 discriminator.
 - Any new per-student cached result view must be added to invalidation logic or be allowed to remain stale until its TTL expires.
 - Mark uniqueness must continue to distinguish regular/RCRV/grace attempts while preventing duplicate ingestion of the same attempt.

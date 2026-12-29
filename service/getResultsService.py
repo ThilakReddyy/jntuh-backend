@@ -3,7 +3,8 @@ from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
 from config.redisConnection import redisConnection
 from scrapers.serverChecker import check_valid_url_in_redis
-from utils.helpers import isbpharmacyr22
+from utils.helpers import isbpharmacyr22, ismtech
+from utils.caching import RESULT_NOT_FOUND, is_result_not_found
 from utils.logger import redis_logger
 from config.settings import EXPIRY_TIME
 from database.models import (
@@ -43,6 +44,10 @@ async def fetch_results(app: FastAPI, roll_number: str):
 
         if cached_data:
             data = json.loads(cached_data)
+            if is_result_not_found(data):
+                return JSONResponse(
+                    status_code=status.HTTP_404_NOT_FOUND, content=RESULT_NOT_FOUND
+                )
             data["serverStatus"] = url != "."
             return data
 
@@ -51,7 +56,9 @@ async def fetch_results(app: FastAPI, roll_number: str):
         student, marks = response
         result = {
             "details": studentDetailsModel(student),
-            "results": studentResultsModel(marks, isbpharmacyr22(roll_number)),
+            "results": studentResultsModel(
+                marks, isbpharmacyr22(roll_number), ismtech(roll_number)
+            ),
         }
         if redisConnection.client:
             redisConnection.client.set(

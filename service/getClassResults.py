@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from config.redisConnection import redisConnection
 from config.settings import QUEUE_NAME, RABBITMQ_CLASS_PUBLISH_MAX_MESSAGES
 from utils.logger import logger
-from utils.helpers import isbpharmacyr22
+from utils.helpers import isbpharmacyr22, ismtech
 from database.models import (
     studentAllResultsModel,
     studentBacklogs,
@@ -69,6 +69,7 @@ async def fetch_class_results(app: FastAPI, roll_number: str, type: str):
 
     roll_number2 = calculate_alt_roll_number(roll_number)
     is_bpharmacy = isbpharmacyr22(roll_number)
+    is_mtech = ismtech(roll_number)
 
     # --- Step 4: Fetch student results ---
     start_time = time.perf_counter()
@@ -81,11 +82,15 @@ async def fetch_class_results(app: FastAPI, roll_number: str, type: str):
             result = {"details": studentDetailsModel(student), "results": []}
             if student.marks:
                 if type == "academicresult":
-                    result["results"] = studentResultsModel(student.marks, is_bpharmacy)
+                    result["results"] = studentResultsModel(
+                        student.marks, is_bpharmacy, is_mtech
+                    )
                 elif type == "allresult":
                     result["results"] = studentAllResultsModel(student.marks)
                 elif type == "backlog":
-                    result["results"] = studentBacklogs(student.marks, is_bpharmacy)
+                    result["results"] = studentBacklogs(
+                        student.marks, is_bpharmacy, is_mtech
+                    )
             results.append(result)
 
     if results:

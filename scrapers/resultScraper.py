@@ -22,6 +22,9 @@ class ResultScraper:
         self.results = {"details": {}, "results": []}
         self.exam_code_results = []
         self.failed_exam_codes = []
+        # True only when JNTUH answered every request but had no data for this
+        # roll number, not when requests failed.
+        self.not_found = False
         self.omit_exam_codes = omit_exam_codes
         self.omit_rcrv_exam_codes = omit_rcrv_exam_codes
         self.grades_to_gpa = {
@@ -307,6 +310,7 @@ class ResultScraper:
             if bool(self.results["details"]):
                 return self.results
 
+            self.not_found = True
             return None
         except Exception as e:
             self.logger.error(f"Fatal error: {e}")

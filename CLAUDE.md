@@ -93,13 +93,15 @@ Primary keys and TTLs:
 
 When adding a result cache, update invalidation deliberately or document why TTL-only expiry is acceptable.
 
+Result Not found: when the worker's scrape finds no data for a roll number (JNTUH answered, but returned no details) and PostgreSQL has no student, it stores `{"status": "failure", "message": "Result Not found"}` under `<rollNo>Results` for `RESULT_NOT_FOUND_EXPIRY_TIME` (3,600 seconds). The academic-result endpoint answers that with `404` and does not queue the roll number again until the mark expires. A failed scrape (requests still failing after retries, or an exception) is never marked. `invalidate_all_cache()` and a later successful scrape remove the mark.
+
 ## Scraping and grading invariants
 
 - `scrapers/serverChecker.py` probes the canonical JNTUH host and IP fallback. Redis key `url` stores the selected URL; `.` means neither is available.
 - `ResultScraper` selects payloads from the roll-number pattern and concurrently requests relevant exam codes.
 - `mark` uniqueness includes student, semester, exam, subject, RCRV, and grace flags. Preserve regular, supplementary, RCRV, and grace attempts as distinct records.
 - Consolidated views choose the best attempt in `database/models.py`.
-- GPA calculation must use `utils.helpers.isbpharmacyr22()` everywhere the B.Pharm R22 table matters.
+- GPA calculation must use `utils.helpers.isbpharmacyr22()` everywhere the B.Pharm R22 table matters, and `utils.helpers.ismtech()` everywhere the M.Tech table matters. M.Tech grade P (audit courses) is worth 5 points, so a passed P is never a backlog.
 - Use `utils.helpers.validateRollNo` for public roll-number inputs instead of reimplementing validation.
 
 ## Queue behavior

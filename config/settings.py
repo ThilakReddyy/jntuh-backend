@@ -120,6 +120,9 @@ GRACE_MARKS_PROOF_ALLOWED_TYPES = {
 
 NOTIFICATIONS_EXPIRY_TIME = 1800
 EXPIRY_TIME = 1200
+# How long an academic result stays marked "Result Not found" before JNTUH is
+# asked again.
+RESULT_NOT_FOUND_EXPIRY_TIME = 3600
 FIVE_MINUTE_EXPIRY = 300
 CLASS_RESULTS_PROCESSED_EXPIRY_TIME = 86400
 # Calendars / syllabus change rarely — cache the built trees for a day.
