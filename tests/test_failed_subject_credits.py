@@ -8,7 +8,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from database import operations
-from database.models import studentResultsModel
+from database.models import calculateGPA, studentResultsModel
 from service import getResultsService
 from service.getResultsService import fill_failed_subject_credits
 
@@ -100,6 +100,20 @@ def test_sgpa_cgpa_grades_and_backlogs_do_not_change():
     for b, a in zip(before["semesters"], after["semesters"]):
         for key in ("semesterSGPA", "semesterGrades", "backlogs", "failed"):
             assert a[key] == b[key]
+
+
+def test_gpa_with_backlogs_is_added_with_the_filled_in_credits():
+    before, after, _ = filled(WITH_BACKLOGS)
+    assert after["CGPAWithBacklogs"] == calculateGPA(after["grades"], after["credits"])
+    two_two = semester(after, "2-2")
+    assert two_two["SGPAWithBacklogs"] == calculateGPA(two_two["semesterGrades"], 11.0)
+    # Only semesters with backlogs get it.
+    assert "SGPAWithBacklogs" not in semester(after, "1-1")
+
+
+def test_nobody_passed_any_failed_subject_leaves_the_result_unchanged():
+    before, after, _ = filled(WITH_BACKLOGS, AsyncMock(return_value={}))
+    assert after == before
 
 
 def test_a_student_with_no_backlogs_is_not_changed_at_all():

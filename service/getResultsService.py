@@ -9,6 +9,7 @@ from utils.caching import RESULT_NOT_FOUND, is_result_not_found
 from utils.logger import database_logger, redis_logger
 from config.settings import EXPIRY_TIME
 from database.models import (
+    calculateGPA,
     studentDetailsModel,
     studentResultsModel,
 )
@@ -35,20 +36,46 @@ def _lookup_finished(task: asyncio.Task) -> None:
 async def fill_failed_subject_credits(results: dict, marks: list) -> None:
     """A failed subject ("F", "Ab", "-") is stored with 0 credits. Fill in the
     subject's real credits, taken from a student who passed it, and add them to
-    the semester and total credits. SGPA, CGPA, grade points and backlogs were
-    already worked out and stay as they are. Only the academic result uses this.
+    the semester and total credits. Then add the GPA counting those credits:
+    `SGPAWithBacklogs` on each semester with backlogs and `CGPAWithBacklogs` on
+    the result. A failed subject earns 0 grade points, so this is
+    grade points / credits. semesterSGPA, CGPA, grade points and backlogs stay
+    as they are. Only the academic result uses this. A student with no backlogs
+    is untouched.
 
-    If the lookup fails or takes longer than FILL_CREDITS_TIMEOUT, the result is
-    left exactly as it was.
+    If the lookup fails or takes longer than FILL_CREDITS_TIMEOUT, or nobody has
+    passed any of the failed subjects, the result is left exactly as it was.
     """
+    if not results["backlogs"]:
+        return
     failed = [
         subject
         for semester in results["semesters"]
         for subject in semester["subjects"]
         if str(subject["grades"]).strip() in FAILED_GRADES and not subject["credits"]
     ]
-    if not failed:
-        return
+    if failed:
+        filled = await _fill_credits(failed, marks)
+        if not filled:
+            return
+        for semester in results["semesters"]:
+            semester["semesterCredits"] = float(
+                sum(s["credits"] for s in semester["subjects"])
+            )
+        results["credits"] = float(
+            sum(s["semesterCredits"] for s in results["semesters"])
+        )
+
+    for semester in results["semesters"]:
+        if semester["failed"]:
+            semester["SGPAWithBacklogs"] = calculateGPA(
+                semester["semesterGrades"], semester["semesterCredits"]
+            )
+    results["CGPAWithBacklogs"] = calculateGPA(results["grades"], results["credits"])
+
+
+async def _fill_credits(failed: list[dict], marks: list) -> bool:
+    """Put the real credits into the failed subjects. False if nothing was filled."""
     failed_codes = {s["subjectCode"] for s in failed}
     subject_ids = {
         m.subject.subjectCode: m.subjectId
@@ -67,17 +94,12 @@ async def fill_failed_subject_credits(results: dict, marks: list) -> None:
         database_logger.warning(
             f"Failed-subject credits lookup skipped: {type(error).__name__}"
         )
-        return
+        return False
     if not credits:
-        return
-
+        return False
     for subject in failed:
         subject["credits"] = credits.get(subject["subjectCode"], subject["credits"])
-    for semester in results["semesters"]:
-        semester["semesterCredits"] = float(
-            sum(s["credits"] for s in semester["subjects"])
-        )
-    results["credits"] = float(sum(s["semesterCredits"] for s in results["semesters"]))
+    return True
 
 
 async def fetch_results(app: FastAPI, roll_number: str):
