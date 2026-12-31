@@ -11,33 +11,8 @@ from database.models import (
     studentDetailsModel,
     studentResultsModel,
 )
-from database.operations import FAILED_GRADES, get_details, get_subject_credits
+from database.operations import get_details
 from messaging.publisher import publish_message
-
-
-async def fill_failed_subject_credits(results: dict) -> None:
-    """A failed subject ("F", "Ab", "-") is stored with 0 credits. Fill in the
-    subject's real credits, taken from a student who passed it, and add them to
-    the semester and total credits. SGPA, CGPA, grade points and backlogs were
-    already worked out and stay as they are. Only the academic result uses this.
-    """
-    failed = [
-        subject
-        for semester in results["semesters"]
-        for subject in semester["subjects"]
-        if str(subject["grades"]).strip() in FAILED_GRADES and not subject["credits"]
-    ]
-    if not failed:
-        return
-    credits = await get_subject_credits(sorted({s["subjectCode"] for s in failed}))
-    for subject in failed:
-        subject["credits"] = credits.get(subject["subjectCode"], subject["credits"])
-
-    for semester in results["semesters"]:
-        semester["semesterCredits"] = float(
-            sum(s["credits"] for s in semester["subjects"])
-        )
-    results["credits"] = float(sum(s["semesterCredits"] for s in results["semesters"]))
 
 
 async def fetch_results(app: FastAPI, roll_number: str):
@@ -79,11 +54,9 @@ async def fetch_results(app: FastAPI, roll_number: str):
     response = await get_details(roll_number)
     if response:
         student, marks = response
-        results = studentResultsModel(marks, isbpharmacyr22(roll_number))
-        await fill_failed_subject_credits(results)
         result = {
             "details": studentDetailsModel(student),
-            "results": results,
+            "results": studentResultsModel(marks, isbpharmacyr22(roll_number)),
         }
         if redisConnection.client:
             redisConnection.client.set(

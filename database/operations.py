@@ -211,35 +211,6 @@ async def get_details(roll_number: str):
     return None
 
 
-# Grades that mean a subject was not passed. JNTUH stores 0 credits for them.
-FAILED_GRADES = ["Ab", "-", "F"]
-
-
-async def get_subject_credits(subject_codes: list[str]) -> dict[str, float]:
-    """Credits of each subject, taken from any student who passed it.
-
-    Same as: SELECT m.credits FROM mark m JOIN subject s ON s.id = m."subjectId"
-             WHERE s."subjectCode" = ANY(codes) AND m.grades NOT IN ('Ab', '-', 'F')
-    One query for all the subjects. A subject nobody has passed is left out.
-    """
-    if not subject_codes:
-        return {}
-    marks = await prismaConnection.prisma.mark.find_many(
-        where={
-            "subject": {"is": {"subjectCode": {"in": subject_codes}}},
-            "grades": {"not_in": FAILED_GRADES},
-            "credits": {"gt": 0},
-        },
-        include={"subject": True},
-        distinct=["subjectId"],
-    )
-    return {
-        m.subject.subjectCode: float(m.credits)
-        for m in marks
-        if m.subject and m.credits
-    }
-
-
 async def get_students_details(rollNumber: str, roll_number2: str):
     students = await prismaConnection.prisma.student.find_many(
         where={
