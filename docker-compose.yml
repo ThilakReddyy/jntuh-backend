@@ -69,7 +69,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://postgres:password@postgresdb:5432/jntuh
+      DATABASE_URL: postgresql://postgres:password@postgresdb:5432/jntuh?connection_limit=10&pool_timeout=20
       RABBITMQ_URL: amqp://admin:admin@rabbitmq:5672/
       REDIS_URL: redis://redisjntuh:6379/0
       QUEUE_NAME: default_queue

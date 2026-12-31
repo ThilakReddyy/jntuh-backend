@@ -47,6 +47,8 @@ model mark {
   @@index([studentId, rcrv])
   @@index([semesterCode, examCode])
   @@index([examCode, rcrv])
+  // Credits of a failed subject come from a student who passed it (academic result).
+  @@index([subjectId])
 }
 
 model examcodes {

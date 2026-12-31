@@ -1,3 +1,4 @@
+import asyncio
 import json
 from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
@@ -5,14 +6,78 @@ from config.redisConnection import redisConnection
 from scrapers.serverChecker import check_valid_url_in_redis
 from utils.helpers import isbpharmacyr22
 from utils.caching import RESULT_NOT_FOUND, is_result_not_found
-from utils.logger import redis_logger
+from utils.logger import database_logger, redis_logger
 from config.settings import EXPIRY_TIME
 from database.models import (
     studentDetailsModel,
     studentResultsModel,
 )
-from database.operations import get_details
+from database.operations import FAILED_GRADES, get_details, get_subject_credits
 from messaging.publisher import publish_message
+
+
+# The credits lookup must never slow down or break the academic result.
+FILL_CREDITS_TIMEOUT = 1.0
+# Lookups still running after the timeout. They are never cancelled: cancelling a
+# Prisma query halfway can leave the client stuck for every later query. They
+# finish in the background (and fill the Redis cache for the next request).
+_running_lookups: set[asyncio.Task] = set()
+
+
+def _lookup_finished(task: asyncio.Task) -> None:
+    _running_lookups.discard(task)
+    if not task.cancelled() and task.exception() is not None:
+        database_logger.warning(
+            f"Failed-subject credits lookup failed: {type(task.exception()).__name__}"
+        )
+
+
+async def fill_failed_subject_credits(results: dict, marks: list) -> None:
+    """A failed subject ("F", "Ab", "-") is stored with 0 credits. Fill in the
+    subject's real credits, taken from a student who passed it, and add them to
+    the semester and total credits. SGPA, CGPA, grade points and backlogs were
+    already worked out and stay as they are. Only the academic result uses this.
+
+    If the lookup fails or takes longer than FILL_CREDITS_TIMEOUT, the result is
+    left exactly as it was.
+    """
+    failed = [
+        subject
+        for semester in results["semesters"]
+        for subject in semester["subjects"]
+        if str(subject["grades"]).strip() in FAILED_GRADES and not subject["credits"]
+    ]
+    if not failed:
+        return
+    failed_codes = {s["subjectCode"] for s in failed}
+    subject_ids = {
+        m.subject.subjectCode: m.subjectId
+        for m in marks
+        if m.subject and m.subject.subjectCode in failed_codes
+    }
+    lookup = asyncio.ensure_future(get_subject_credits(subject_ids))
+    _running_lookups.add(lookup)
+    lookup.add_done_callback(_lookup_finished)
+    try:
+        # shield: on timeout stop waiting, but let the query finish.
+        credits = await asyncio.wait_for(
+            asyncio.shield(lookup), timeout=FILL_CREDITS_TIMEOUT
+        )
+    except Exception as error:  # timeout, database or Redis error
+        database_logger.warning(
+            f"Failed-subject credits lookup skipped: {type(error).__name__}"
+        )
+        return
+    if not credits:
+        return
+
+    for subject in failed:
+        subject["credits"] = credits.get(subject["subjectCode"], subject["credits"])
+    for semester in results["semesters"]:
+        semester["semesterCredits"] = float(
+            sum(s["credits"] for s in semester["subjects"])
+        )
+    results["credits"] = float(sum(s["semesterCredits"] for s in results["semesters"]))
 
 
 async def fetch_results(app: FastAPI, roll_number: str):
@@ -54,9 +119,11 @@ async def fetch_results(app: FastAPI, roll_number: str):
     response = await get_details(roll_number)
     if response:
         student, marks = response
+        results = studentResultsModel(marks, isbpharmacyr22(roll_number))
+        await fill_failed_subject_credits(results, marks)
         result = {
             "details": studentDetailsModel(student),
-            "results": studentResultsModel(marks, isbpharmacyr22(roll_number)),
+            "results": results,
         }
         if redisConnection.client:
             redisConnection.client.set(

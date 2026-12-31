@@ -7,6 +7,7 @@ from collections import defaultdict
 from prisma.types import GraceMarksProofWhereInput, examcodesWhereInput
 from prisma.errors import UniqueViolationError
 from config.connection import prismaConnection
+from config.redisConnection import redisConnection
 from config.settings import RESULTS
 from database.models import (
     APNSDeviceRegistrationPayload,
@@ -209,6 +210,54 @@ async def get_details(roll_number: str):
         )
         return [student, marks]
     return None
+
+
+# Grades that mean a subject was not passed. JNTUH stores 0 credits for them.
+FAILED_GRADES = ["Ab", "-", "F"]
+# A subject's credits never change, so they are cached for a week. "Nobody has
+# passed it yet" is cached for an hour, because someone may pass it soon.
+SUBJECT_CREDITS_EXPIRY = 7 * 24 * 60 * 60
+NO_SUBJECT_CREDITS_EXPIRY = 60 * 60
+
+
+async def get_subject_credits(subject_ids: dict[str, str]) -> dict[str, float]:
+    """Credits of each subject (code -> subject id), from any student who passed it.
+
+    Per subject, Redis key `subjectCredits:<code>` first, else one indexed query
+    (mark_subjectId_idx):
+        SELECT credits FROM mark WHERE "subjectId" = $1
+          AND grades NOT IN ('Ab', '-', 'F') AND credits > 0 LIMIT 1
+    Subjects are looked up one after another so this uses one pool connection.
+    A subject nobody has passed is left out.
+    """
+    found: dict[str, float] = {}
+    client = redisConnection.client
+    for code, subject_id in sorted(subject_ids.items()):
+        key = f"subjectCredits:{code}"
+        if client:
+            cached = client.get(key)
+            if cached is not None:
+                cached_credits = float(str(cached if not isinstance(cached, bytes) else cached.decode()))
+                if cached_credits > 0:
+                    found[code] = cached_credits
+                continue
+        passed = await prismaConnection.prisma.mark.find_first(
+            where={
+                "subjectId": subject_id,
+                "grades": {"not_in": FAILED_GRADES},
+                "credits": {"gt": 0},
+            },
+        )
+        credits = float(passed.credits) if passed and passed.credits else 0.0
+        if credits > 0:
+            found[code] = credits
+        if client:
+            client.set(
+                key,
+                str(credits),
+                ex=SUBJECT_CREDITS_EXPIRY if credits > 0 else NO_SUBJECT_CREDITS_EXPIRY,
+            )
+    return found
 
 
 async def get_students_details(rollNumber: str, roll_number2: str):
