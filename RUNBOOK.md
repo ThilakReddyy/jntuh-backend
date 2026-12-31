@@ -11,7 +11,7 @@ Identify the affected scope first:
 3. Are PostgreSQL, Redis, and RabbitMQ reachable?
 4. Do both result queues have consumers?
 5. Are the JNTUH upstreams reachable?
-6. Is the issue limited to notifications, CMM proofs, jobs, or chatbot?
+6. Is the issue limited to notifications, CMM proofs, or jobs?
 
 Basic checks from the deployment host:
 
@@ -196,14 +196,6 @@ Failures return `status: failure`, a stable `code`, and a safe user-facing `mess
 The jobs scheduler runs immediately at API startup and every 24 hours under Redis lock `jobs:daily-refresh-lock`. It preserves existing records when every source returns no accepted jobs and marks jobs inactive after 45 days unseen.
 
 Check the scheduler log, Redis lock ownership/TTL, outbound source availability, parser errors, and PostgreSQL writes. Do not deactivate all existing jobs merely because one scrape returned no data.
-
-## Chatbot unavailable
-
-- 503: provider configuration is incomplete or invalid.
-- 504: provider timed out.
-- 502: provider/tool response failed.
-
-Verify `CHATBOT_API_KEY`, `CHATBOT_BASE_URL`, and `CHATBOT_MODEL` without logging values. Confirm MCP read operations work independently. Keep tool allowlists read-only during recovery.
 
 ## Monitoring stack failure
 

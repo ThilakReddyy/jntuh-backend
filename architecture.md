@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This repository is primarily a student-results retrieval system for JNTUH. It gives clients a stable API over unreliable upstream result servers by combining a read-through cache, a persistent result store, and asynchronous scraping. The same application also exposes related academic views, result-release notifications, grace-marks workflows, academic content, fresher jobs, and a bounded chatbot.
+This repository is primarily a student-results retrieval system for JNTUH. It gives clients a stable API over unreliable upstream result servers by combining a read-through cache, a persistent result store, and asynchronous scraping. The same application also exposes related academic views, result-release notifications, grace-marks workflows, academic content, and fresher jobs. The conversational assistant is a separate service (jntuh-assistant) that calls `/mcp` as an MCP client.
 
 The implementation is a modular monolith deployed as two cooperating Python processes:
 
@@ -49,7 +49,7 @@ flowchart LR
 
 The request stack applies CORS, the `X-Api-Key` guard, Redis-backed per-IP rate limiting, request logging, and Prometheus instrumentation. Production mode disables the interactive documentation URLs. `api/routes.py` is the transport layer; route handlers delegate business logic to `service/` modules.
 
-The API also mounts a read-only FastApiMCP application at `/mcp`. MCP operations call the same FastAPI routes through an in-process ASGI client, so their behavior and data sources stay aligned with the HTTP API. Only operations in `config/mcp.py` are exposed. The chatbot uses the same MCP allowlist as tools when calling an optional OpenAI-compatible chat-completions provider.
+The API also mounts a read-only FastApiMCP application at `/mcp`. MCP operations call the same FastAPI routes through an in-process ASGI client, so their behavior and data sources stay aligned with the HTTP API. Only operations in `config/mcp.py` are exposed.
 
 ### Result worker
 
@@ -192,7 +192,6 @@ The public `/api/getCMM` route is separate: it renders a clearly watermarked sam
 
 - Academic calendars and syllabus are seeded into PostgreSQL and returned as nested trees with one-day Redis caches.
 - The jobs scheduler scrapes configured public job/ATS sources, normalizes and upserts fresher jobs and locations, and marks records unseen for 45 days inactive. `/api/jobs` reads active fresher records directly from PostgreSQL.
-- `/api/chatbot` runs a bounded tool loop against an OpenAI-compatible provider. Its available tools are the same read-only results, notification, syllabus, and calendar operations exposed through MCP; it cannot call hidden admin or mutation routes.
 
 ## Security boundaries
 
@@ -226,7 +225,7 @@ The committed Compose configuration defines PostgreSQL, Redis, RabbitMQ, Prometh
 
 | Concern | Primary implementation |
 | --- | --- |
-| Application lifecycle, middleware, MCP, chatbot wiring | `main.py` |
+| Application lifecycle, middleware, MCP | `main.py` |
 | HTTP routes | `api/routes.py` |
 | Result view orchestration | `service/get*Service.py`, `service/getClassResults.py` |
 | Queue publishing and consuming | `messaging/publisher.py`, `messaging/consumer.py`, `main2.py` |

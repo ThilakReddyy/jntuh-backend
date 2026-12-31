@@ -4,7 +4,7 @@ Repository guidance for AI coding assistants and maintainers. Read `architecture
 
 ## Product priority
 
-Student results are the primary feature. Preserve the cache-first read path and asynchronous scrape behavior before optimizing supporting features such as jobs, content, chatbot, or grace-marks proof review.
+Student results are the primary feature. Preserve the cache-first read path and asynchronous scrape behavior before optimizing supporting features such as jobs, content, or grace-marks proof review.
 
 ## Stack and processes
 
@@ -47,7 +47,7 @@ pyright
 locust -f tests/locustfile.py --host http://localhost:8000
 ```
 
-The repository has pytest coverage for the API guard, OpenAPI, chatbot, CMM generation/classification gate, jobs, subscriptions, Android/iOS notifications, class consumption, and RabbitMQ publishing. It also has Locust load tests. `pyrightconfig.json` roots type checking at the repository root.
+The repository has pytest coverage for the API guard, OpenAPI, CMM generation/classification gate, jobs, subscriptions, Android/iOS notifications, class consumption, and RabbitMQ publishing. It also has Locust load tests. `pyrightconfig.json` roots type checking at the repository root.
 
 At the current revision, `tests/test_rabbitmq_publisher.py` expects a class queue with four messages to accept another item, while `CLASS_RESULTS_QUEUE_MAX_MESSAGES` is 3 and the publisher rejects at that threshold. Keep the test and production constant aligned when changing this area.
 
@@ -66,7 +66,6 @@ Important optional groups:
 - API/docs: `API_ACCESS_KEY`, `ENVIRONMENT`
 - S3-compatible development storage: `S3_ENDPOINT_URL`, `S3_PUBLIC_URL_BASE`
 - CMM verification: `GEMINI_API_KEY`, `GEMINI_MODEL`, `CMM_VERIFICATION_TIMEOUT_SECONDS`
-- Chatbot: `CHATBOT_API_KEY`, `CHATBOT_BASE_URL`, `CHATBOT_MODEL`, and bounded timeout/tool/output settings
 - Android push: `GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_PROJECT_ID`, `FCM_RESULTS_TOPIC`
 - iOS push: `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, and either `APNS_PRIVATE_KEY` or `APNS_PRIVATE_KEY_PATH`
 - Class work: `CLASS_RESULTS_QUEUE_NAME`
@@ -134,7 +133,7 @@ Provider failures should not roll back already-persisted results or notification
 - Default rate limit is 30/minute by originating IP with Redis storage and an in-memory fail-open fallback. `/mcp` is exempt; sensitive routes define tighter limits.
 - MCP exposes only the GET operations in `config/mcp.py`. Keep mutation/admin operations out of the allowlist.
 - `get_syllabus` and `get_calendar` return the full catalogs from `/api/syllabus` and `/api/calendars` without arguments.
-- The chatbot may call only that same read-only MCP tool set.
+- The separate jntuh-assistant service calls only that same read-only MCP tool set.
 - `ENVIRONMENT=production` disables public Swagger, ReDoc, and OpenAPI routes but not internal schema generation for MCP.
 
 See `SECURITY.md` before changing authentication, admin routes, uploads, secrets, or dependency versions.

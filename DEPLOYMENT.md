@@ -45,7 +45,7 @@ Restrict the SSH key to the deployment host and rotate it if it is exposed. The 
 
 - Git checkout at `~/jntuh-backend` with an `origin` remote.
 - Docker Engine and Docker Compose.
-- Network access to the configured PostgreSQL, Redis, RabbitMQ, S3, JNTUH, Gemini, chatbot, Telegram, Firebase, and APNs endpoints as applicable.
+- Network access to the configured PostgreSQL, Redis, RabbitMQ, S3, JNTUH, Gemini, Telegram, Firebase, and APNs endpoints as applicable.
 - A reverse proxy forwarding the originating client headers expected by rate limiting.
 - Cloudflare/proxy configuration that preserves `CF-Connecting-IP` or `X-Forwarded-For`.
 - Persistent storage and backups for PostgreSQL and any self-hosted infrastructure.
@@ -68,7 +68,6 @@ Production should also set:
 - `API_ACCESS_KEY` to require an exact `X-Api-Key` value outside exemptions.
 - `GEMINI_API_KEY` when grace-marks proof upload is enabled; uploads fail closed without it.
 - Firebase/APNs credentials for the desired mobile notification channels.
-- Chatbot provider settings only when `/api/chatbot` should be available.
 - `CLASS_RESULTS_QUEUE_NAME` when the default `classresults` queue name is unsuitable.
 
 Use the platform's secret store or a root-readable environment file outside Git. Never bake credentials into the image or Compose file.

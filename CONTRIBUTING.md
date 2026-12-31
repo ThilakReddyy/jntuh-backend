@@ -64,7 +64,7 @@ Run the checks relevant to your change before opening a pull request:
 ```bash
 python -m pytest -q
 pyright
-python -m compileall -q main.py main2.py api service messaging database scrapers subscriptions chatbot config utils
+python -m compileall -q main.py main2.py api service messaging database scrapers subscriptions config utils
 ```
 
 Load testing is optional unless the change affects hot result paths, cache behavior, class requests, or queue publishing:

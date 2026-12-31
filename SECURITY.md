@@ -35,10 +35,10 @@ Most HTTP routes require `X-Api-Key`. This is an access gate, not user authentic
 
 Do not use this guard to protect high-value administrative operations by itself. Admin grace-marks routes additionally require `GRACE_MARKS_ADMIN_KEY`; new privileged routes must use an equivalent server-side authorization boundary.
 
-### MCP and chatbot
+### MCP
 
 - MCP exposes only the read-only GET operation IDs in `config/mcp.py`.
-- The chatbot receives that same bounded allowlist.
+- The separate jntuh-assistant service is an MCP client and gets only that allowlist.
 - Mutation, refresh, subscription, upload, and admin routes must remain excluded.
 - Do not pass raw internal exception details or provider responses into model context or public responses.
 
