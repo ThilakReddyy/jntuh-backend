@@ -194,6 +194,8 @@ Available tools:
 | `get_latest_notifications` | Retrieve the latest result notifications. |
 | `get_syllabus` | List all syllabus titles and links grouped by degree, regulation (when present), and category. |
 | `get_calendar` | List all calendar titles and PDF links grouped by academic year, degree, and study year. |
+| `get_cmm` | Build a watermarked, non-official CMM sample PDF from the consolidated result. |
+| `get_all_result_pdf` | Build one PDF with every exam attempt. |
 
 Only these query operations are exposed; destructive and administrative endpoints are not available through MCP.
 
