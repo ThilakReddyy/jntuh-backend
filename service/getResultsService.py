@@ -34,48 +34,61 @@ def _lookup_finished(task: asyncio.Task) -> None:
 
 
 async def fill_failed_subject_credits(results: dict, marks: list) -> None:
-    """A failed subject ("F", "Ab", "-") is stored with 0 credits. Fill in the
-    subject's real credits, taken from a student who passed it, and add them to
-    the semester and total credits. Then add the GPA counting those credits:
-    `SGPAWithBacklogs` on each semester with backlogs and `CGPAWithBacklogs` on
-    the result. A failed subject earns 0 grade points, so this is
-    grade points / credits. semesterSGPA, CGPA, grade points and backlogs stay
-    as they are. Only the academic result uses this. A student with no backlogs
-    is untouched.
+    """A failed subject ("F", "Ab", "-") is stored with 0 credits. Add the
+    credits each subject is worth, failed or not, without changing any existing
+    field, because the Android and iOS apps read `credits` as credits earned:
+
+    - `maxCredits` on every subject: its credits, or for a failed subject the
+      credits of a student who passed it.
+    - `semesterMaxCredits` on every semester and `totalMaxCredits` on the
+      result: the sums of `maxCredits`.
+    - For a student with backlogs, `SGPAWithBacklogs` on each semester with
+      backlogs and `CGPAWithBacklogs` on the result. A failed subject earns 0
+      grade points, so these are grade points / max credits.
+
+    `credits`, `semesterCredits`, semesterSGPA, CGPA, grade points and backlogs
+    stay as they are. Only the academic result uses this.
 
     If the lookup fails or takes longer than FILL_CREDITS_TIMEOUT, or nobody has
-    passed any of the failed subjects, the result is left exactly as it was.
+    passed any of the failed subjects, the max credits equal the credits and
+    there is no GPA with backlogs.
     """
-    if not results["backlogs"]:
-        return
-    failed = [
-        subject
-        for semester in results["semesters"]
-        for subject in semester["subjects"]
-        if str(subject["grades"]).strip() in FAILED_GRADES and not subject["credits"]
-    ]
-    if failed:
-        filled = await _fill_credits(failed, marks)
-        if not filled:
-            return
-        for semester in results["semesters"]:
-            semester["semesterCredits"] = float(
-                sum(s["credits"] for s in semester["subjects"])
-            )
-        results["credits"] = float(
-            sum(s["semesterCredits"] for s in results["semesters"])
+    for semester in results["semesters"]:
+        for subject in semester["subjects"]:
+            subject["maxCredits"] = subject["credits"]
+    filled = False
+    if results["backlogs"]:
+        failed = [
+            subject
+            for semester in results["semesters"]
+            for subject in semester["subjects"]
+            if str(subject["grades"]).strip() in FAILED_GRADES and not subject["credits"]
+        ]
+        filled = not failed or await _fill_credits(failed, marks)
+
+    for semester in results["semesters"]:
+        semester["semesterMaxCredits"] = float(
+            sum(s["maxCredits"] for s in semester["subjects"])
         )
+    results["totalMaxCredits"] = float(
+        sum(s["semesterMaxCredits"] for s in results["semesters"])
+    )
+    if not filled:
+        return
 
     for semester in results["semesters"]:
         if semester["failed"]:
             semester["SGPAWithBacklogs"] = calculateGPA(
-                semester["semesterGrades"], semester["semesterCredits"]
+                semester["semesterGrades"], semester["semesterMaxCredits"]
             )
-    results["CGPAWithBacklogs"] = calculateGPA(results["grades"], results["credits"])
+    results["CGPAWithBacklogs"] = calculateGPA(
+        results["grades"], results["totalMaxCredits"]
+    )
 
 
 async def _fill_credits(failed: list[dict], marks: list) -> bool:
-    """Put the real credits into the failed subjects. False if nothing was filled."""
+    """Put the real credits into the failed subjects' maxCredits. False if
+    nothing was filled."""
     failed_codes = {s["subjectCode"] for s in failed}
     subject_ids = {
         m.subject.subjectCode: m.subjectId
@@ -98,7 +111,7 @@ async def _fill_credits(failed: list[dict], marks: list) -> bool:
     if not credits:
         return False
     for subject in failed:
-        subject["credits"] = credits.get(subject["subjectCode"], subject["credits"])
+        subject["maxCredits"] = credits.get(subject["subjectCode"], subject["credits"])
     return True
 
 
