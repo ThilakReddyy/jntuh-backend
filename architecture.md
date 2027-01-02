@@ -195,7 +195,7 @@ The public `/api/getCMM` route is separate: it renders a clearly watermarked sam
 
 ## Security boundaries
 
-- Most HTTP API routes require a non-empty `X-Api-Key`; if `API_ACCESS_KEY` is configured, it must match. MCP, metrics, docs, the root/setup pages, CORS preflights, and recognized mobile User-Agents bypass this middleware.
+- Most HTTP API routes require a non-empty `X-Api-Key`; if `API_ACCESS_KEY` is configured, it must match. GET requests to `/api/getCMM`, `/api/getAllResultPDF` and `/api/verifyRollNumber`, the health endpoint, MCP, metrics, docs, the root/setup pages, CORS preflights, and recognized mobile User-Agents bypass this middleware.
 - SlowAPI defaults to 30 requests/minute per originating IP using Cloudflare and forwarded headers. Redis is the shared store with fail-open in-memory fallback. MCP is exempt; sensitive upload/admin/chat routes define tighter limits.
 - MCP has an explicit read-only operation allowlist. Hidden routes are omitted from OpenAPI and MCP, but admin mutations additionally require the admin key.
 - Proof objects are accessed through expiring presigned S3 URLs. Credentials and provider keys are environment configuration, not database values.

@@ -87,3 +87,23 @@ def test_other_user_agent_still_requires_valid_api_key(monkeypatch):
     assert missing.status_code == 403
     assert wrong.status_code == 403
     assert valid.status_code == 204
+
+
+def test_pdf_downloads_are_public_get_only(monkeypatch):
+    from fastapi import APIRouter, FastAPI
+    from fastapi.testclient import TestClient
+    from api import routes
+
+    monkeypatch.setattr(apiHeaderGuard, "API_ACCESS_KEY", "secret")
+    monkeypatch.setattr(routes, "router", APIRouter())
+    app = FastAPI()
+    app.add_middleware(apiHeaderGuard.ApiKeyHeaderMiddleware)
+    app.include_router(routes.create_routes(app))
+
+    with TestClient(app) as client:
+        for path in ("/api/getCMM", "/api/getAllResultPDF"):
+            # Missing rollNumber reaches validation without a key.
+            assert client.get(path).status_code == 422
+            assert app.openapi()["paths"][path]["get"]["security"] == []
+            assert client.post(path).status_code == 403
+        assert client.get("/api/getAllResult").status_code == 403

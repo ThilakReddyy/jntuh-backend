@@ -119,8 +119,8 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(ExemptingSlowAPIMiddleware)
 
-# Require the X-Api-Key header on every API route (exempt: /mcp, /metrics,
-# docs, static pages — see config/apiHeaderGuard.py). Added after slowapi so
+# Require X-Api-Key outside the exemptions in config/apiHeaderGuard.py.
+# Added after slowapi so
 # rejected requests never touch the rate limiter, and before CORS so 403s
 # still carry the CORS headers the browser needs.
 app.add_middleware(ApiKeyHeaderMiddleware)

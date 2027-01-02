@@ -13,6 +13,7 @@ trivially spoofable, so like the header itself this only blocks casual direct
 hits, not a determined caller.
 
 Exempt from the check:
+- GET /api/getCMM and /api/getAllResultPDF allow public PDF downloads.
 - GET /api/verifyRollNumber allows public student verification.
 - `/mcp` — the MCP sub-app mounted by FastApiMCP; MCP clients cannot be asked
   to send custom headers.
@@ -32,6 +33,9 @@ from config.settings import API_ACCESS_KEY
 
 API_KEY_HEADER = "X-Api-Key"
 VERIFY_ROLL_NUMBER_PATH = "/api/verifyRollNumber"
+CMM_PATH = "/api/getCMM"
+ALL_RESULT_PDF_PATH = "/api/getAllResultPDF"
+GUARD_EXEMPT_GET_PATHS = (VERIFY_ROLL_NUMBER_PATH, CMM_PATH, ALL_RESULT_PDF_PATH)
 
 GUARD_EXEMPT_PATH_PREFIXES = ("/mcp", "/metrics", "/docs", "/redoc", "/openapi.json")
 GUARD_EXEMPT_EXACT_PATHS = ("/", "/connect", "/api/health")
@@ -51,7 +55,7 @@ class ApiKeyHeaderMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if (
             request.method == "OPTIONS"
-            or (request.method == "GET" and path == VERIFY_ROLL_NUMBER_PATH)
+            or (request.method == "GET" and path in GUARD_EXEMPT_GET_PATHS)
             or path in GUARD_EXEMPT_EXACT_PATHS
             or path.startswith(GUARD_EXEMPT_PATH_PREFIXES)
         ):

@@ -127,6 +127,7 @@ Provider failures should not roll back already-persisted results or notification
 
 ## API, MCP, and security
 
+- PDF downloads via `GET /api/getCMM` and `GET /api/getAllResultPDF` require no API key.
 - `ApiKeyHeaderMiddleware` protects most HTTP routes with `X-Api-Key`. When `API_ACCESS_KEY` is unset, any non-empty value passes.
 - Exact/prefix mobile User-Agents bypass the header guard. Treat this as a compatibility filter, not strong authentication.
 - `/mcp`, `/metrics`, docs, `/`, `/connect`, and preflight requests are exempt. `/api/health` is not exempt.

@@ -30,6 +30,7 @@ Never include real roll-number records, uploaded CMM documents, production token
 Most HTTP routes require `X-Api-Key`. This is an access gate, not user authentication:
 
 - When `API_ACCESS_KEY` is unset, any non-empty header is accepted.
+- PDF downloads via `GET /api/getCMM` and `GET /api/getAllResultPDF` require no API key.
 - Recognized Android/iOS User-Agents bypass the header for client compatibility.
 - Browser clients may necessarily expose their API header value.
 

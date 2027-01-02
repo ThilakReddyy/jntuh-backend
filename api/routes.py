@@ -15,7 +15,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse, RedirectResponse, FileResponse
 
-from config.apiHeaderGuard import VERIFY_ROLL_NUMBER_PATH
+from config.apiHeaderGuard import ALL_RESULT_PDF_PATH, CMM_PATH, VERIFY_ROLL_NUMBER_PATH
 from config.rateLimiter import limiter
 from config.settings import IS_PRODUCTION
 from database.models import (
@@ -115,7 +115,8 @@ def create_routes(app: FastAPI):
         return await fetch_all_results(app, roll_no)
 
     @router.get(
-        "/api/getAllResultPDF",
+        ALL_RESULT_PDF_PATH,
+        openapi_extra={"security": []},
         operation_id="get_all_result_pdf",
         summary="Download all exam attempts in a single PDF",
         description=(
@@ -159,7 +160,8 @@ def create_routes(app: FastAPI):
         return await fetch_results(app, roll_no)
 
     @router.get(
-        "/api/getCMM",
+        CMM_PATH,
+        openapi_extra={"security": []},
         operation_id="get_cmm",
         summary="Download a watermarked CMM sample PDF",
         description=(
